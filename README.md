@@ -1,39 +1,41 @@
-# ai-re — ทีม AI ทำคอนเทนต์เพจ Facebook
+# ai-re — ทีม AI ร่างโพสต์เพจ "คู่หูทำงาน" ทุกเช้า
 
-ทีม AI ร่างบทความ + prompt ภาพใน Claude Project → มนุษย์ตรวจ → สคริปต์โพสต์รูปพร้อมข้อความขึ้นเพจ
+ทุกวันจันทร์–ศุกร์ ก่อน 07:00 (เวลาไทย) scheduled task ของ Claude รันทีม 4 agent:
+ค้นข่าว → เขียนโพสต์ 2 แบบ → เตรียมภาพ/อินโฟกราฟิก → Editor ตรวจแก้
+แล้ววางผลลงโฟลเดอร์ Google Drive ให้เจ้าของเพจตรวจและกดโพสต์เอง
 
 ```
-claude-project/
-  instructions.md            วางในช่อง Project instructions
-  knowledge/brand-guide.md   กรอกแล้วอัปโหลดเป็น knowledge
-  knowledge/content-pillars.md
-posts/                       เก็บ JSON ร่างโพสต์ที่อนุมัติแล้ว
-tools/post_to_facebook.py    โพสต์รูป + ข้อความผ่าน Graph API
+.claude/agents/
+  researcher.md     Agent 1 ค้นข่าว + ลิงก์ (9 ช่องข้อมูล, ยืนยัน 2 แหล่ง)
+  writer.md         Agent 2 เขียนแบบ A (350–450) และ B (850–950 ตัวอักษร)
+  art-director.md   Agent 3 prompt ภาพ, รูปฟรี, รูปจากแหล่ง, อินโฟกราฟิก
+  editor.md         Agent 4 ตรวจแก้ + Final Morning Brief
+workflow/
+  morning.md                  ขั้นตอนของ agent หลัก (scheduled task สั่งให้อ่านไฟล์นี้)
+  brand.md                    กติกาเพจ — แก้ที่นี่ที่เดียว ทุก agent ใช้ร่วมกัน
+  infographic-template.html   แม่แบบอินโฟกราฟิก 1080×1350
+tools/render.js               แปลง HTML เป็น PNG (เตือนเมื่อข้อความล้นกรอบ)
 ```
 
-## 1. ตั้งค่า Claude Project
-1. claude.ai → Projects → Create project
-2. วางเนื้อหา `claude-project/instructions.md` ในช่อง instructions
-3. กรอก `brand-guide.md`, `content-pillars.md` แล้วอัปโหลดเป็น Project knowledge
-4. ลองสั่ง: `เขียนโพสต์เรื่อง ... 1 โพสต์` หรือ `แผน 7 วัน`
-5. คัดลอกบล็อก JSON ท้ายคำตอบไปบันทึกเป็น `posts/<ชื่อ>.json`
+## ผลลัพธ์ใน Google Drive
+```
+AI ทำงาน – FB Drafts/
+  2026-12-14/
+    00 ลิสต์หัวข้อ     ทุกเรื่องที่เจอ + คะแนน + ลิงก์
+    01 ร่างโพสต์       Final Morning Brief (คัดลอกไปโพสต์ได้เลย)
+    infographic.png    เฉพาะวันที่เรื่องเหมาะ
+    source-1.jpg       รูปจากแหล่งที่มา (ถ้าดาวน์โหลดได้)
+```
 
-## 2. สร้างภาพ
-นำ `image_prompt` ไปสร้างภาพในเครื่องมือที่ใช้ (หรือใช้ภาพจริงของเพจ) บันทึกเป็นไฟล์ jpg/png
+## อยากได้เรื่องเพิ่ม
+เปิดเซสชันของเช้านั้นในแอป Claude แล้วพิมพ์ เช่น `ทำเรื่องข้อ 3 ด้วย`
 
-## 3. เตรียม Facebook
-1. สร้างแอปที่ developers.facebook.com
-2. ขอสิทธิ์ `pages_manage_posts`, `pages_read_engagement`, `pages_show_list`
-3. ใช้ Graph API Explorer ดึง **Page access token** (ไม่ใช่ user token) และ Page ID
-4. `cp .env.example .env` แล้วกรอกค่า — ห้าม commit `.env`
+## แก้กติกา
+- โทน ความยาว คำต้องห้าม ชื่อเพจ → `workflow/brand.md`
+- งานเฉพาะของแต่ละ agent → ไฟล์ใน `.claude/agents/`
+- ใช้ใน Claude Project: อัปโหลด `workflow/brand.md` เป็น Project knowledge
 
-## 4. โพสต์
-ทดลองก่อน (ไม่โพสต์จริง):
+## ทดสอบเรนเดอร์อินโฟกราฟิก
 ```bash
-python3 tools/post_to_facebook.py posts/example.json --image image.jpg
+node tools/render.js workflow/infographic-template.html out/test.png
 ```
-โพสต์จริง:
-```bash
-python3 tools/post_to_facebook.py posts/example.json --image image.jpg --publish
-```
-สคริปต์จะไม่โพสต์ถ้า `needs_fact_check` ยังมีรายการค้างอยู่
